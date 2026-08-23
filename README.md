@@ -100,3 +100,7 @@ start.bat                               # 一键启动
 ## 📄 License
 
 MIT © task-widget contributors（见 [LICENSE](./LICENSE)）
+
+## 🚢 发布
+
+更新与发布流程（打 tag 自动出 Release / 手动打包 / npm 发布）见 **[PUBLISHING.md](./PUBLISHING.md)**；版本记录见 [CHANGELOG.md](./CHANGELOG.md)。

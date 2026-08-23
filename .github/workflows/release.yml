@@ -1,0 +1,46 @@
+name: Release
+
+# 打 tag（v*.*.*）即触发云端自动打包发布：
+#   git tag v1.1.0 && git push origin v1.1.0
+# 产出：Windows 绿色版 exe + 自动生成 Release 说明，无需本机打包。
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    name: Build Windows portable exe
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          # GitHub Actions 官方源可直接下载 Electron 二进制；慢时可换镜像
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+
+      - name: Build portable exe
+        run: npm run dist
+        env:
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+          generate_release_notes: true
+          draft: false
