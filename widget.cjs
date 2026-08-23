@@ -63,13 +63,21 @@ function deepMerge(base, over) {
 }
 
 function loadConfig() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf-8'));
-    return deepMerge(DEFAULT_CONFIG, raw);
-  } catch (e) {
-    console.warn('[config] 读取 config.json 失败，使用默认配置:', e.message);
-    return DEFAULT_CONFIG;
+  // 打包发布后 config.json 位于 resources 目录（可写、可配置）；
+  // 开发模式下回落到包内 config.json。
+  const candidates = [
+    process.resourcesPath && path.join(process.resourcesPath, 'config.json'),
+    path.join(ROOT, 'config.json'),
+  ].filter(Boolean);
+  for (const file of candidates) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, 'utf-8'));
+      console.log(`[config] 已加载 ${file}`);
+      return deepMerge(DEFAULT_CONFIG, raw);
+    } catch { /* 尝试下一个 */ }
   }
+  console.warn('[config] 未找到 config.json，使用默认配置');
+  return DEFAULT_CONFIG;
 }
 
 const config = loadConfig();

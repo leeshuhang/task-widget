@@ -8,8 +8,8 @@
     "widget": "electron widget.cjs",
     "server": "node server.mjs",
     "setup": "npm install --cache ../.npm-cache && node node_modules/electron/install.js",
-    "dist": "electron-builder --win portable --config electron-builder.yml",
-    "dist:dir": "electron-builder --win dir --config electron-builder.yml"
+    "dist": "electron-builder --win portable",
+    "dist:dir": "electron-builder --win dir"
   },
   "license": "MIT",
   "keywords": ["dsh-plugin", "deepseek-harness", "desktop-widget", "hud", "glassmorphism"],
@@ -25,7 +25,6 @@
       "widget.cjs",
       "preload.cjs",
       "public/**/*",
-      "config.json",
       "server.mjs",
       "test-case-backend.mjs",
       "start.ps1",
@@ -38,7 +37,7 @@
       "output": "release"
     },
     "extraResources": [
-      { "from": "public", "to": "public" }
+      { "from": "release-config.json", "to": "config.json" }
     ],
     "win": {
       "target": [
