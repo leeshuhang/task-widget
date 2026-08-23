@@ -16,7 +16,7 @@
  *   GET  /api/state    GET /api/events(SSE)
  *   POST /api/task/complete    POST /api/task/switch    GET /healthz
  *
- * 启动：node test-case-backend.mjs [--port 9001] [--md D:\path\test_case1.md]
+ * 启动：node test-case-backend.mjs [--port 9001] [--md &lt;用例文档路径&gt;]
  */
 import http from 'node:http';
 import fs from 'node:fs';
