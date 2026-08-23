@@ -1,0 +1,30 @@
+{
+  "activeIndex": 0,
+  "tasks": [
+    {
+      "id": "daily-sign",
+      "icon": "🌅",
+      "title": "晨间签到",
+      "desc": "完成今日登录并领取登录奖励，连续签到可获得额外宝箱。",
+      "current": 3,
+      "target": 3
+    },
+    {
+      "id": "daily-explore",
+      "icon": "🗺️",
+      "title": "探索地图",
+      "desc": "在任意地图中击败 10 个野怪，收集探索点数。",
+      "current": 0,
+      "target": 10
+    },
+    {
+      "id": "weekly-boss",
+      "icon": "⚔️",
+      "title": "周常首领战",
+      "desc": "组队挑战深渊领主并获得战利品，每周限两次。",
+      "current": 2,
+      "target": 2
+    }
+  ],
+  "updatedAt": "2026-08-22T12:14:23.676Z"
+}

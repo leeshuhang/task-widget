@@ -1,0 +1,17 @@
+{
+  "name": "dsh-task-widget-source",
+  "version": "0.1.0",
+  "description": "DSH 官方形态插件（纯 cordis）：为桌面悬浮窗提供本地数据源，从工作区实时解析测试用例 md，暴露 state/events/complete/switch 四接口 + SSE 推送。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "README.md"
+  ],
+  "license": "MIT",
+  "keywords": ["dsh-plugin", "deepseek-harness", "hud", "desktop-widget"]
+}

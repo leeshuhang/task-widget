@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>任务引导悬浮窗</title>
+<style>
+  /* ===== 横向长条（紧凑版）：高透明玻璃，超宽文字自动横向滚动 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: transparent; overflow: hidden; user-select: none; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    width: 100%; height: 100vh;
+    cursor: default;
+  }
+  /* 锁定状态（酷狗歌词模式）：整窗穿透，卡片进一步变淡提示 */
+  body.locked #widget { opacity: .45; }
+  body.locked { cursor: default; }
+
+  :root {
+    --accent: #6ee7ff;
+    --accent2: #a78bfa;
+    --gold: #ffd166;
+    --danger: #ff9c9c;
+    --card-width: 544px;
+  }
+
+  #widget {
+    position: absolute; left: 10px; top: 8px;
+    width: var(--card-width, 444px);
+    border-radius: 13px;
+    padding: 6px 12px;
+    display: flex; align-items: center; gap: 8px;
+    color: #fff;
+    /* 极高透明度玻璃：接近隐身，仅保留轮廓与可读性 */
+    background: linear-gradient(150deg, rgba(30, 36, 60, .28) 0%, rgba(13, 17, 32, .22) 100%);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow:
+      0 5px 18px rgba(0, 0, 0, .16),
+      inset 0 1px 0 rgba(255, 255, 255, .09);
+    -webkit-app-region: drag;          /* 整条可拖动 */
+    cursor: grab;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  #widget::before {                    /* 顶部高光斜切（弱化） */
+    content: "";
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(115deg, rgba(255,255,255,.07) 0%, transparent 30%);
+    pointer-events: none;
+  }
+
+  /* ---- 左：任务图标 ---- */
+  .game-icon {
+    font-size: 22px; flex: none;
+    filter: drop-shadow(0 0 5px rgba(110, 231, 255, .4));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 50% { transform: translateY(-2px); } }
+
+  /* ---- 中：信息区 ---- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .meta-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase;
+    color: rgba(255,255,255,.6); white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0,0,0,.7);
+  }
+  .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 7px var(--accent);
+  }
+  h1 {
+    font-size: 13.5px; font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0,0,0,.9);
+    -webkit-app-region: no-drag;
+    cursor: pointer;
+  }
+  h1:hover .inner { color: var(--accent); }
+  .badge {
+    -webkit-app-region: no-drag;
+    font-size: 10px; padding: 1.5px 8px; border-radius: 999px;
+    border: 1px solid rgba(110,231,255,.4); color: var(--accent);
+    background: rgba(110,231,255,.08); white-space: nowrap; flex: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  }
+  .badge.done {
+    border-color: var(--gold); color: var(--gold);
+    background: rgba(255,209,102,.1);
+    animation: glow 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from { box-shadow: 0 0 5px rgba(255,209,102,.15); }
+    to   { box-shadow: 0 0 13px rgba(255,209,102,.45); }
+  }
+  .badge.p0 {                          /* P0 用例高亮提示 */
+    border-color: rgba(255,120,120,.55); color: var(--danger);
+    background: rgba(255,90,90,.12);
+  }
+
+  /* ---- 横向滚动文字：单行溢出时自动跑马灯（往返） ---- */
+  .line { white-space: nowrap; overflow: hidden; }
+  .inner {
+    display: inline-block; will-change: transform;
+    text-shadow: 0 1px 3px rgba(0,0,0,.75);
+  }
+  .inner.scroll { animation: slide var(--marquee-dur, 10s) linear infinite alternate; }
+  @keyframes slide { to { transform: translateX(var(--shift, 0px)); } }
+
+  /* ---- 描述：步骤/预期合并为单行滚动文本 ---- */
+  .desc {
+    margin-top: 1px; font-size: 11px; line-height: 1.45;
+    color: rgba(255,255,255,.78);
+  }
+  .desc .inner { color: inherit; }
+
+  /* ---- 右：n/m 数字 + 通过按钮 ---- */
+  .side {
+    flex: none; display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    -webkit-app-region: no-drag;
+  }
+  .counter {
+    display: flex; align-items: baseline; gap: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .n {
+    font-size: 23px; font-weight: 800; line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 5px rgba(110, 231, 255, .3));
+  }
+  .n.pop { animation: pop .45s cubic-bezier(.2, 2.2, .4, 1); }
+  @keyframes pop { 30% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  .m { font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,.55); }
+
+  .primary-btn {
+    height: 27px; padding: 0 13px; border-radius: 8px; border: none;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: #06202c;
+    cursor: pointer; position: relative; overflow: hidden; white-space: nowrap;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 130%);
+    box-shadow: 0 3px 8px rgba(110, 231, 255, .24), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .12s ease, filter .2s ease;
+  }
+  .primary-btn:hover { transform: translateY(-1px); }
+  .primary-btn:active { transform: scale(.97); }
+  .primary-btn:disabled { filter: grayscale(.6) brightness(.75); cursor: not-allowed; transform: none; }
+  .celebrate {
+    position: absolute; border-radius: 50%; pointer-events: none;
+    background: rgba(255,255,255,.6); transform: translate(-50%,-50%);
+    animation: ripple .5s ease-out forwards;
+  }
+  @keyframes ripple { to { width: 240px; height: 240px; opacity: 0; } }
+
+  /* ---- 右键菜单：玻璃态小浮层，平时隐藏 ---- */
+  .ctx-menu {
+    position: fixed; z-index: 99;
+    min-width: 150px;
+    padding: 5px;
+    border-radius: 12px;
+    background: linear-gradient(150deg, rgba(34, 40, 66, .92) 0%, rgba(15, 19, 38, .9) 100%);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, .16);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255,255,255,.18);
+    display: none;
+    -webkit-app-region: no-drag;
+  }
+  .ctx-menu.open { display: block; animation: ctx-in .12s ease-out; }
+  @keyframes ctx-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+  .ctx-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 11px; border-radius: 8px;
+    font-size: 13px; color: rgba(255,255,255,.85);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .ctx-item:hover { background: rgba(255, 90, 90, .22); color: var(--danger); }
+
+  /* ---- 切换任务时的淡入淡出 ---- */
+  #widget.out { opacity: 0; transform: translateY(3px); }
+</style>
+</head>
+<body>
+<div id="widget" class="fade-swap">
+  <span class="game-icon" id="t-icon">🎯</span>
+
+  <div class="main">
+    <div class="meta-row">
+      <span class="kicker"><span class="dot" id="conn-dot"></span><span id="pos-label">QUEST</span> · <span id="pos">1/1</span></span>
+      <span class="badge" id="badge">进行中</span>
+    </div>
+    <div id="click-switch" title="轻点切换下一个分类 · 按住空白处拖动悬浮窗">
+      <h1 class="line"><span class="inner" id="t-title">加载中…</span></h1>
+    </div>
+    <p class="desc line" id="t-desc-box"><span class="inner" id="t-desc">…</span></p>
+  </div>
+
+  <div class="side">
+    <div class="counter"><span class="n" id="num-n">0</span><span class="m" id="num-m">/ 1</span></div>
+    <button class="primary-btn" id="done-btn">✔ 通过</button>
+  </div>
+
+  <!-- 右键菜单 -->
+  <div class="ctx-menu" id="ctx-menu">
+    <div class="ctx-item" id="ctx-close">✕ 关闭悬浮窗</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    widget: $('widget'),
+    tIcon: $('t-icon'), tTitle: $('t-title'), tDesc: $('t-desc'),
+    descBox: $('t-desc-box'),
+    pos: $('pos'), posLabel: $('pos-label'),
+    numN: $('num-n'), numM: $('num-m'), badge: $('badge'),
+    doneBtn: $('done-btn'), clickSwitch: $('click-switch'), connDot: $('conn-dot'),
+    ctxMenu: $('ctx-menu'), ctxClose: $('ctx-close'),
+  };
+
+  // ---------------- 配置（config.json 经 preload 注入；网页直开时回落相对路径） ----------------
+  const DEFAULTS = {
+    theme: { cardWidth: null, accent: null, accent2: null },
+    dataSource: { baseUrl: '', paths: { state: '/api/state', events: '/api/events', complete: '/api/task/complete', switch: '/api/task/switch' } },
+    behavior: { pollFallbackMs: 30000, pollRecoverMs: 5000, swapAnimMs: 180 },
+  };
+  let CFG = DEFAULTS;
+
+  function applyConfig(c) {
+    CFG = c || DEFAULTS;
+    const ds = CFG.dataSource || DEFAULTS.dataSource;
+    const paths = { ...DEFAULTS.dataSource.paths, ...(ds.paths || {}) };
+    CFG.dataSource = { ...ds, paths };
+    const root = document.documentElement.style;
+    if (CFG.theme) {
+      if (CFG.theme.accent) root.setProperty('--accent', CFG.theme.accent);
+      if (CFG.theme.accent2) root.setProperty('--accent2', CFG.theme.accent2);
+      if (CFG.theme.gold) root.setProperty('--gold', CFG.theme.gold);
+      if (CFG.theme.cardWidth) root.setProperty('--card-width', CFG.theme.cardWidth + 'px');
+    }
+  }
+  const url = (p) => (CFG.dataSource.baseUrl || '') + p;
+
+  let state = { activeIndex: 0, tasks: [] };
+  let sseOk = false;
+
+  // ---------------- 数据获取（契约见 API.md） ----------------
+  async function api(path, body) {
+    const res = await fetch(url(path), body === undefined ? { method: 'GET' } : {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    });
+    return res.json();
+  }
+  async function refresh() {
+    try {
+      const r = await api(CFG.dataSource.paths.state);
+      if (r.ok) { state = r; render(); }
+    } catch { /* 数据源未就绪时由轮询兜底 */ }
+  }
+
+  // SSE 推送订阅：数据源任何变更实时推给本窗口
+  function connectEvents() {
+    const es = new EventSource(url(CFG.dataSource.paths.events));
+    es.addEventListener('hello', () => setConn(true));
+    es.addEventListener('state-changed', (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.state) { state = msg.state; render(); }
+      } catch { /* ignore */ }
+      setConn(true);
+    });
+    es.onerror = () => setConn(false);
+  }
+  function setConn(ok) {
+    sseOk = ok;
+    els.connDot.style.background = ok ? '' : '#f59e0b';
+    els.connDot.style.boxShadow = ok ? '' : '0 0 8px #f59e0b';
+  }
+  // 兜底轮询：SSE 正常时低频对齐，断线时高频恢复
+  setInterval(refresh, sseOk ? CFG.behavior.pollFallbackMs : CFG.behavior.pollRecoverMs);
+
+  // ---------------- 横向滚动：内容超宽时自动往返跑马灯 ----------------
+  function fitScroll(box, inner) {
+    inner.classList.remove('scroll');
+    inner.style.setProperty('--shift', '0px');
+    requestAnimationFrame(() => {
+      const over = inner.scrollWidth - box.clientWidth;
+      if (over > 6) {
+        const dur = Math.max(6, Math.round(over / 26));   // 每 26px 约 1 秒，最短 6 秒
+        inner.style.setProperty('--marquee-dur', dur + 's');
+        inner.style.setProperty('--shift', `-${over}px`);
+        inner.classList.add('scroll');
+      }
+    });
+  }
+
+  // ---------------- 渲染 ----------------
+  let lastN = null, lastIdx = null;
+
+  function render() {
+    const tasks = state.tasks || [];
+    if (!tasks.length) return;
+    const i = Math.min(state.activeIndex ?? 0, tasks.length - 1);
+    const t = tasks[i];
+
+    const apply = () => {
+      els.tIcon.textContent = t.icon || '🎯';
+      els.tTitle.textContent = t.title;
+      els.tTitle.parentElement.title = t.title;     // 悬停查看完整标题
+      // 步骤+预期合并为单行滚动文本
+      els.tDesc.textContent = (t.desc || '').replace(/\n/g, '　');
+      els.posLabel.textContent = t.kicker || 'QUEST';
+      // 位置数字优先显示"分类内第几条用例"
+      els.pos.textContent = (t.caseTotal ? `${(t.caseIndex ?? 0) + 1}/${t.caseTotal}` : `${i + 1}/${tasks.length}`);
+      els.numM.textContent = `/ ${t.target}`;
+
+      const done = t.current >= t.target;
+      els.numN.textContent = t.current;
+      if (done) {
+        els.badge.textContent = '已完成 ✔';
+        els.badge.className = 'badge done';
+      } else {
+        els.badge.textContent = t.priority || '进行中';
+        els.badge.className = 'badge' + (t.priority === 'P0' ? ' p0' : '');
+      }
+      els.doneBtn.disabled = done;
+      els.doneBtn.textContent = done ? '🎉 全部通过' : '✔ 通过';
+
+      if (lastN !== null && t.current !== lastN && lastIdx === i) {
+        els.numN.classList.remove('pop');
+        void els.numN.offsetWidth;
+        els.numN.classList.add('pop');
+      }
+      lastN = t.current; lastIdx = i;
+
+      // 文字展示不全 -> 启动横向滚动
+      fitScroll(els.tTitle.parentElement, els.tTitle);
+      fitScroll(els.descBox, els.tDesc);
+    };
+
+    if (i !== lastIdx) {              // 切换任务：淡出 -> 换内容 -> 淡入
+      els.widget.classList.add('out');
+      setTimeout(() => { apply(); els.widget.classList.remove('out'); }, CFG.behavior.swapAnimMs);
+    } else apply();
+  }
+
+  // ---------------- 交互动作 ----------------
+  async function act(path, body) {
+    els.doneBtn.disabled = true;
+    try {
+      await api(path, body);
+      await refresh();
+    } catch (e) {
+      console.warn('[widget] 操作失败:', e);
+    } finally { render(); }
+  }
+  const curId = () => (state.tasks[state.activeIndex] || {}).id;
+
+  els.doneBtn.addEventListener('click', (ev) => {
+    ripple(ev);
+    act(CFG.dataSource.paths.complete, { id: curId() });
+  });
+  els.clickSwitch.addEventListener('click', () => {
+    // 轻点标题 = 循环切换下一个分类（按住拖动则移动窗口，不触发 click）
+    act(CFG.dataSource.paths.switch, { dir: 'next' });
+  });
+
+  function ripple(ev) {
+    const r = document.createElement('span');
+    r.className = 'celebrate';
+    const rect = els.doneBtn.getBoundingClientRect();
+    r.style.left = (ev.clientX - rect.left) + 'px';
+    r.style.top = (ev.clientY - rect.top) + 'px';
+    r.style.width = r.style.height = '12px';
+    els.doneBtn.appendChild(r);
+    setTimeout(() => r.remove(), 520);
+  }
+
+  // ---------------- 右键菜单：关闭悬浮窗 ----------------
+  let ctxOpenAt = 0;   // 菜单打开时间戳：用于过滤自动化/连击产生的残留点击
+  function closeCtxMenu() { els.ctxMenu.classList.remove('open'); }
+  els.widget.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    // 先显示以获得尺寸，再钳制到窗口范围内，避免被裁剪
+    els.ctxMenu.classList.add('open');
+    ctxOpenAt = performance.now();
+    const mw = els.ctxMenu.offsetWidth, mh = els.ctxMenu.offsetHeight;
+    const x = Math.min(e.clientX, window.innerWidth - mw - 4);
+    const y = Math.min(e.clientY, window.innerHeight - mh - 4);
+    els.ctxMenu.style.left = Math.max(4, x) + 'px';
+    els.ctxMenu.style.top = Math.max(4, y) + 'px';
+  });
+  els.ctxClose.addEventListener('click', () => {
+    if (performance.now() - ctxOpenAt < 250) return;   // 过滤弹出瞬间的残留点击
+    window.close();                                    // 仅关闭悬浮窗 UI，数据服务不受影响
+  });
+  document.addEventListener('click', (e) => {
+    if (performance.now() - ctxOpenAt < 250) return;
+    if (!e.target.closest || !e.target.closest('#ctx-menu')) closeCtxMenu();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtxMenu(); });
+  window.addEventListener('blur', closeCtxMenu);
+
+  // ---------------- 点击穿透：卡片以外的透明区域直通桌面 ----------------
+  let lastThrough = null;
+  document.addEventListener('mousemove', (e) => {
+    const through = !(e.target.closest && e.target.closest('#widget'));
+    if (through !== lastThrough) {
+      lastThrough = through;
+      window.dshWidget?.setClickThrough(through);
+    }
+  });
+
+  // ---------------- 锁定状态（酷狗歌词模式）：托盘切换，页面只负责视觉反馈 ----------------
+  try { window.dshWidget?.onLockChanged?.((locked) => document.body.classList.toggle('locked', !!locked)); } catch { /* ignore */ }
+
+  // ---------------- 启动 ----------------
+  (async () => {
+    try {
+      if (window.dshWidget?.getConfig) applyConfig(await window.dshWidget.getConfig());
+    } catch { /* 使用默认配置 */ }
+    refresh();
+    connectEvents();
+  })();
+})();
+</script>
+</body>
+</html>

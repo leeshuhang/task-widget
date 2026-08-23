@@ -1,0 +1,37 @@
+{
+  "$schema": "./docs/config.schema.json",
+  "window": {
+    "width": 460,
+    "height": 82,
+    "position": "top-right",
+    "marginX": 16,
+    "marginY": 16,
+    "customX": null,
+    "customY": null,
+    "alwaysOnTop": "screen-saver",
+    "skipTaskbar": true,
+    "clickThroughOutside": true,
+    "resizable": false
+  },
+  "theme": {
+    "cardWidth": 444,
+    "accent": "#6ee7ff",
+    "accent2": "#a78bfa",
+    "gold": "#ffd166"
+  },
+  "dataSource": {
+    "mode": "external",
+    "baseUrl": "http://localhost:9001",
+    "paths": {
+      "state": "/api/state",
+      "events": "/api/events",
+      "complete": "/api/task/complete",
+      "switch": "/api/task/switch"
+    }
+  },
+  "behavior": {
+    "pollFallbackMs": 30000,
+    "pollRecoverMs": 5000,
+    "swapAnimMs": 180
+  }
+}

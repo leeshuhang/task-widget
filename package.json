@@ -1,0 +1,53 @@
+{
+  "name": "task-widget",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness 桌面任务引导悬浮窗（无边框透明玻璃 HUD，数据源可插拔，支持测试用例逐条引导）",
+  "main": "widget.cjs",
+  "type": "commonjs",
+  "scripts": {
+    "widget": "electron widget.cjs",
+    "server": "node server.mjs",
+    "setup": "npm install --cache ../.npm-cache && node node_modules/electron/install.js",
+    "dist": "electron-builder --win portable --config electron-builder.yml",
+    "dist:dir": "electron-builder --win dir --config electron-builder.yml"
+  },
+  "license": "MIT",
+  "keywords": ["dsh-plugin", "deepseek-harness", "desktop-widget", "hud", "glassmorphism"],
+  "devDependencies": {
+    "electron": "^43.4.1",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "io.dsh.taskwidget",
+    "productName": "TaskWidget",
+    "copyright": "MIT task-widget contributors",
+    "files": [
+      "widget.cjs",
+      "preload.cjs",
+      "public/**/*",
+      "config.json",
+      "server.mjs",
+      "test-case-backend.mjs",
+      "start.ps1",
+      "README.md",
+      "API.md",
+      "dsh-plugin-source/**/*"
+    ],
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "extraResources": [
+      { "from": "public", "to": "public" }
+    ],
+    "win": {
+      "target": [
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "task-widget-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "TaskWidget-${version}-portable.exe"
+    }
+  }
+}
