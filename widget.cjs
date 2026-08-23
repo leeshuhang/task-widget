@@ -13,9 +13,12 @@ const path = require('node:path');
 
 const ROOT = __dirname;
 
-// 沙箱/受限环境兼容：把 Chromium 的用户数据与缓存目录固定到工作区内，
-// 并在缺少 GPU 的环境下回退软件渲染，避免启动即静默退出。
-app.setPath('userData', path.join(ROOT, '.electron-data'));
+// Chromium 用户数据目录：
+// - 开发模式：放在项目内工作区（受限环境兼容，避免写入系统 AppData 被拒）
+// - 打包发布：放到系统标准 appData 目录（asar 是只读归档，写入会失败）
+app.setPath('userData', app.isPackaged
+  ? path.join(app.getPath('appData'), 'task-widget')
+  : path.join(ROOT, '.electron-data'));
 app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('disable-software-rasterizer-veneer');
 
