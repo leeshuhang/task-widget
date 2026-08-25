@@ -100,6 +100,7 @@ function resolveWindowPosition(cfg) {
 
 let win = null;
 let tray = null;
+let hidden = false;                                  // 悬浮窗显示/隐藏
 let locked = process.argv.includes('--lock');   // 锁定 = 整窗鼠标穿透（酷狗歌词模式），解锁入口在托盘
 
 /** 程序化生成托盘图标：青色圆环 + 白色对勾（24x24 BGRA） */
@@ -134,13 +135,17 @@ function createTray() {
   tray = new Tray(buildTrayIcon());
   tray.setToolTip('任务引导悬浮窗');
   updateTrayMenu();
-  // 左键单击托盘图标 = 切换锁定/解锁（同菜单项）
-  tray.on('click', toggleLock);
+  // 左键单击托盘图标 = 显示/隐藏悬浮窗（最常用操作）
+  tray.on('click', toggleVisibility);
 }
 
 function updateTrayMenu() {
-  tray.setToolTip(`任务引导悬浮窗（${locked ? '已锁定 · 鼠标穿透' : '已解锁 · 可交互'}）`);
+  tray.setToolTip(`任务引导悬浮窗（${hidden ? '已隐藏' : '显示中'}${locked ? ' · 已锁定' : ''}）`);
   tray.setContextMenu(Menu.buildFromTemplate([
+    {
+      label: hidden ? '👁 显示悬浮窗' : '👁 隐藏悬浮窗',
+      click: () => toggleVisibility(),
+    },
     {
       label: locked ? '🔓 解锁（恢复点击交互）' : '🔒 锁定（鼠标穿透，不挡下层按钮）',
       click: () => toggleLock(),
@@ -148,6 +153,14 @@ function updateTrayMenu() {
     { type: 'separator' },
     { label: '✕ 退出悬浮窗', click: () => app.quit() },
   ]));
+}
+
+function toggleVisibility() {
+  hidden = !hidden;
+  if (!win) return;
+  if (hidden) win.hide();
+  else win.show();
+  updateTrayMenu();
 }
 
 function toggleLock() {
@@ -194,6 +207,15 @@ function createWindow() {
 }
 
 ipcMain.handle('get-config', () => config);
+
+// 渲染进程请求隐藏悬浮窗（右键菜单入口）
+ipcMain.on('hide-window', (event) => {
+  const w = BrowserWindow.fromWebContents(event.sender);
+  if (!w) return;
+  hidden = true;
+  w.hide();
+  updateTrayMenu();
+});
 
 // 渲染进程根据鼠标是否悬停在卡片上动态切换点击穿透；
 // 锁定状态下强制整窗穿透（页面请求被忽略），解锁入口在托盘。

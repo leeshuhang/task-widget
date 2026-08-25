@@ -8,4 +8,6 @@ contextBridge.exposeInMainWorld('dshWidget', {
   setClickThrough: (through) => ipcRenderer.send('set-click-through', !!through),
   /** 订阅锁定状态变化：locked=true 时整窗穿透，页面应显示"已锁定"视觉 */
   onLockChanged: (cb) => ipcRenderer.on('lock-changed', (_e, locked) => cb(locked)),
+  /** 请求隐藏悬浮窗（窗口收起，进程保留；托盘/菜单可重新显示） */
+  hideWindow: () => ipcRenderer.send('hide-window'),
 });

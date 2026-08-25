@@ -212,6 +212,7 @@
 
   <!-- 右键菜单 -->
   <div class="ctx-menu" id="ctx-menu">
+    <div class="ctx-item" id="ctx-hide">👁 隐藏悬浮窗</div>
     <div class="ctx-item" id="ctx-close">✕ 关闭悬浮窗</div>
   </div>
 </div>
@@ -227,7 +228,7 @@
     pos: $('pos'), posLabel: $('pos-label'),
     numN: $('num-n'), numM: $('num-m'), badge: $('badge'),
     doneBtn: $('done-btn'), clickSwitch: $('click-switch'), connDot: $('conn-dot'),
-    ctxMenu: $('ctx-menu'), ctxClose: $('ctx-close'),
+    ctxMenu: $('ctx-menu'), ctxClose: $('ctx-close'), ctxHide: $('ctx-hide'),
   };
 
   // ---------------- 配置（config.json 经 preload 注入；网页直开时回落相对路径） ----------------
@@ -414,6 +415,10 @@
   els.ctxClose.addEventListener('click', () => {
     if (performance.now() - ctxOpenAt < 250) return;   // 过滤弹出瞬间的残留点击
     window.close();                                    // 仅关闭悬浮窗 UI，数据服务不受影响
+  });
+  els.ctxHide.addEventListener('click', () => {
+    if (performance.now() - ctxOpenAt < 250) return;
+    window.dshWidget?.hideWindow();                    // 隐藏悬浮窗（托盘可重新显示）
   });
   document.addEventListener('click', (e) => {
     if (performance.now() - ctxOpenAt < 250) return;
