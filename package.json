@@ -1,6 +1,6 @@
 {
   "name": "task-widget",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "DeepSeek Harness 桌面任务引导悬浮窗（无边框透明玻璃 HUD，数据源可插拔，支持测试用例逐条引导）",
   "main": "widget.cjs",
   "type": "commonjs",
